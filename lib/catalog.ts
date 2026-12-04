@@ -19,6 +19,7 @@ export type MenuItem = {
   price: number; // US dollars
   description: string;
   image: string;
+  photo?: string; // a real photo of this item (public/pictures/menu), when we have one
   section: MenuSection;
   bestSeller?: boolean;
   notice?: string; // lead time / ordering rule shown under the item
@@ -308,6 +309,24 @@ function describe(title: string): string {
   return "Wood-smoked to order.";
 }
 
+// Real photos of the food (DoorDash's photo shoot of FTO's plates, Dec 2026;
+// DoorDash allows them on the restaurant's own site). Only items the photo
+// actually shows get one; everything else stays text-only.
+const PHOTOS: [RegExp, string][] = [
+  [/^brisket plate with 1 side$/, "brisket-plate"],
+  [/^brisket plate, no side$/, "brisket-no-side"],
+  [/^rib plate with 1 side$/, "rib-plate"],
+  [/^sliced pork plate$/, "sliced-pork-plate"],
+  [/taco tuesday/, "bbq-nachos"],
+  [/smoked wings|wing special/, "smoked-wings"],
+  [/bbq sauce/, "bbq-sauce"],
+];
+export function photoFor(title: string): string | undefined {
+  const t = title.trim().toLowerCase();
+  const hit = PHOTOS.find(([re]) => re.test(t));
+  return hit ? `/pictures/menu/${hit[1]}.jpg` : undefined;
+}
+
 function imageFor(title: string): string {
   const t = title.toLowerCase();
   if (t.includes("pulled pork")) return "/pictures/food/pulled-pork-transparent.png";
@@ -444,6 +463,7 @@ export function buildMenu(objects: any[]): MenuItem[] {
         price,
         description,
         image: imageFor(baseTitle),
+        ...(photoFor(baseTitle) ? { photo: photoFor(baseTitle) } : {}),
         section,
         ...(BEST_SELLERS.includes(baseTitle.toLowerCase()) ? { bestSeller: true } : {}),
         ...(notice ? { notice } : {}),

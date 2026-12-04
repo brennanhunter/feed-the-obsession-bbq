@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { MenuItem } from "@/lib/catalog";
 import Reveal from "./Reveal";
 
@@ -39,10 +40,22 @@ export default function Favorites({ items }: { items: MenuItem[] }) {
                 href="/menu"
                 className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-6 transition-all hover:-translate-y-1 hover:border-brand-primary/60"
               >
-                <span
-                  aria-hidden
-                  className="absolute left-0 top-6 bottom-6 w-1 rounded-r bg-brand-primary/70 group-hover:bg-brand-primary transition-colors"
-                />
+                {item.photo ? (
+                  <div className="relative -mx-6 -mt-6 mb-5 h-44">
+                    <Image
+                      src={item.photo}
+                      alt={item.title}
+                      fill
+                      sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                ) : (
+                  <span
+                    aria-hidden
+                    className="absolute left-0 top-6 bottom-6 w-1 rounded-r bg-brand-primary/70 group-hover:bg-brand-primary transition-colors"
+                  />
+                )}
                 {item.bestSeller && (
                   <span className="mb-2 self-start rounded-full bg-brand-primary/20 text-brand-primary text-[11px] font-bold uppercase tracking-wider px-2 py-0.5">
                     Best seller

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   MENU_SECTIONS,
@@ -248,7 +249,12 @@ export function ItemSheet({
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby={`sheet-${item.id}`}>
       <button type="button" aria-hidden="true" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/75 cursor-default" />
-      <div className="relative w-full sm:max-w-lg max-h-[92vh] flex flex-col bg-[#141414] border border-white/10 rounded-t-2xl sm:rounded-2xl shadow-2xl">
+      <div className="relative w-full sm:max-w-lg max-h-[92vh] flex flex-col bg-[#141414] border border-white/10 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+        {item.photo && (
+          <div className="relative h-36 sm:h-44 shrink-0">
+            <Image src={item.photo} alt={item.title} fill sizes="(min-width: 640px) 512px, 100vw" className="object-cover" />
+          </div>
+        )}
         <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3 border-b border-white/10">
           <div className="min-w-0">
             <h3 id={`sheet-${item.id}`} className="font-display text-2xl tracking-wide text-white uppercase leading-tight">
@@ -355,6 +361,15 @@ export function ItemRow({ item }: { item: MenuItem }) {
     <div className={`py-3 border-b border-white/10 ${orderable ? "" : "opacity-60"}`}>
       {/* Title wraps on narrow screens; price + button never leave the viewport. */}
       <div className="flex items-start gap-3">
+        {item.photo && (
+          <Image
+            src={item.photo}
+            alt=""
+            width={128}
+            height={128}
+            className="h-14 w-14 shrink-0 rounded-lg object-cover"
+          />
+        )}
         <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-semibold text-lg text-white leading-snug">{item.title}</span>
           {item.bestSeller && (

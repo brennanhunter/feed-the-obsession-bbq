@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { activeDeals, type Deal } from "@/lib/deals";
 import { getETDateParts } from "@/lib/hours";
 
@@ -70,7 +71,13 @@ export default function DealsModal() {
         <div className="w-20 h-1 bg-brand-primary mx-auto mt-4" />
         <ul className="mt-6 space-y-4 text-left">
           {deals.map(({ deal, today }) => (
-            <li key={deal.kicker} className={`rounded-lg border p-4 ${today ? "border-brand-primary bg-brand-primary/10" : "border-white/15"}`}>
+            <li key={deal.kicker} className={`overflow-hidden rounded-lg border ${today ? "border-brand-primary bg-brand-primary/10" : "border-white/15"}`}>
+              {deal.photo && (
+                <div className="relative h-28">
+                  <Image src={deal.photo} alt="" fill sizes="400px" className="object-cover" />
+                </div>
+              )}
+              <div className="p-4">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-primary">
                 {deal.kicker}
                 <span className={`rounded-full px-2 py-0.5 text-[11px] ${today ? "bg-brand-primary text-white" : "bg-white/10 text-white/70"}`}>
@@ -79,6 +86,7 @@ export default function DealsModal() {
               </p>
               <p className="mt-1 font-sans font-bold uppercase text-2xl leading-tight tracking-wide">{deal.title}</p>
               <p className="mt-1 text-sm text-white/75">{deal.body}</p>
+              </div>
             </li>
           ))}
         </ul>
