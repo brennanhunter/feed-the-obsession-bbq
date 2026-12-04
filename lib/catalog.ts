@@ -252,8 +252,13 @@ const BEST_SELLERS = ["brisket plate with 1 side", "rib plate with 1 side"];
 const WHOLE_CUT_LEAD_DAYS = 2;
 
 // Lead-time line shown under an item.
-function noticeFor(section: MenuSection): string | undefined {
+function noticeFor(section: MenuSection, title = ""): string | undefined {
   if (section === "Whole Cuts") return `Order ${WHOLE_CUT_LEAD_DAYS} days ahead`;
+  // Day deals. The discount itself is an automatic discount in Square (it
+  // applies at the register and at checkout); this line only tells people.
+  const t = title.toLowerCase();
+  if (t.includes("sampler")) return "Monday Night Football: add a single plate for half off";
+  if (t.includes("taco tuesday")) return "Buy 2, get 1 free";
   return undefined;
 }
 
@@ -421,7 +426,7 @@ export function buildMenu(objects: any[]): MenuItem[] {
           ? `${baseTitle} · ${vname}`
           : baseTitle;
       const section = sectionFor(baseTitle);
-      const notice = noticeFor(section);
+      const notice = noticeFor(section, baseTitle);
       // "Sold out" is set per location in Square (POS / Dashboard). Keep the item
       // listed so customers see it exists, but it can't be added or checked out.
       const soldOut = (variation.itemVariationData?.locationOverrides || []).some(

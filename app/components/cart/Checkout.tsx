@@ -53,6 +53,7 @@ export default function Checkout({
   taxCents = 0,
   mode = "PICKUP",
   feesCents = 0,
+  discountCents = 0,
   onDeliveryQuote,
   onPlaced,
 }: {
@@ -62,6 +63,7 @@ export default function Checkout({
   taxCents?: number; // Florida sales tax from Square's quote (Square applies it at checkout)
   mode?: "DINE_IN" | "PICKUP" | "DELIVERY";
   feesCents?: number; // delivery: Uber fee + service fee, shown in the Pay amount
+  discountCents?: number; // a day deal from Square's quote, taken off the Pay amount
   onDeliveryQuote?: (q: DeliveryQuote | null) => void; // live Uber price, up to the order page's totals
   onPlaced?: (order: PlacedOrder) => void; // paid: the order page swaps to the confirmation
 }) {
@@ -523,7 +525,7 @@ export default function Checkout({
         disabled={status === "paying" || items.length === 0 || (isDelivery && (underMin || !deliveryQuote))}
         className="w-full py-3 rounded-full bg-brand-primary font-bold disabled:opacity-50"
       >
-        {status === "paying" ? "Processing…" : `Pay ${money(totalCents + taxCents + tipCents + feesCents)}`}
+        {status === "paying" ? "Processing…" : `Pay ${money(totalCents - discountCents + taxCents + tipCents + feesCents)}`}
       </button>
       <p className="mt-3 text-xs text-white/50 text-center leading-relaxed">
         🔒 Secure checkout by Square. Your card details go straight to Square and never touch our servers.

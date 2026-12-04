@@ -1,3 +1,4 @@
+import DealsModal from "./components/DealsModal";
 import Header from "./components/Header";
 import LogoOverlay from "./components/LogoOverlay";
 import Hero from "./components/home/Hero";
@@ -30,6 +31,7 @@ export default async function Home() {
       </h1>
       {/* BIKE WEEK - uncomment for next bike week */}
       {/* <BikeWeekModal /> */}
+      <DealsModal />
       <Header overlayLogo />
       <LogoOverlay />
       <Hero status={status} />

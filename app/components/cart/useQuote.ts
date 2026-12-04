@@ -6,7 +6,14 @@ import type { CartItem } from "./CartContext";
 // Fallback until Square's exact quote arrives (or if it can't be reached).
 export const SALES_TAX_RATE = 0.06;
 
-export type Quote = { subtotalCents: number; taxCents: number; totalCents: number; exact: boolean };
+export type Quote = {
+  subtotalCents: number; // food at menu prices
+  discountCents?: number; // a day deal from Square (Monday Night Football, Taco Tuesday)
+  discountLabel?: string;
+  taxCents: number;
+  totalCents: number;
+  exact: boolean;
+};
 
 // Square's exact tax for the current cart (debounced), via /api/quote.
 export function useQuote(items: CartItem[], foodCents: number): Quote {

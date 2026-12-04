@@ -37,11 +37,22 @@ export async function POST(req: Request) {
 
   try {
     const res = await square.orders.calculate({
-      order: { locationId: LOCATION_ID, lineItems, pricingOptions: { autoApplyTaxes: true } },
+      // Taxes and Square's automatic discounts (the day deals: Monday Night
+      // Football, Taco Tuesday) apply the same way they do at the register.
+      order: { locationId: LOCATION_ID, lineItems, pricingOptions: { autoApplyTaxes: true, autoApplyDiscounts: true } },
     });
     const total = Number(res.order?.totalMoney?.amount ?? 0);
     const tax = Number(res.order?.totalTaxMoney?.amount ?? 0);
-    return Response.json({ subtotalCents: total - tax, taxCents: tax, totalCents: total });
+    const discount = Number(res.order?.totalDiscountMoney?.amount ?? 0);
+    const deals = [...new Set((res.order?.discounts ?? []).map((d) => (d.name ?? "").trim()).filter(Boolean))];
+    // subtotalCents stays the food at menu prices; the deal is its own line.
+    return Response.json({
+      subtotalCents: total - tax + discount,
+      discountCents: discount,
+      discountLabel: deals.join(" + "),
+      taxCents: tax,
+      totalCents: total,
+    });
   } catch (e) {
     console.error("[quote] Square calculate failed", e);
     return new Response("Couldn't price the order", { status: 502 });

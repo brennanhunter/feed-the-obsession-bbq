@@ -254,7 +254,9 @@ export async function POST(req: Request) {
         ],
         // Apply the catalog's sales tax (Florida 6%, set on every menu item in
         // Square) the same way the POS does; the API skips it unless asked.
-        pricingOptions: { autoApplyTaxes: true },
+        // Automatic discounts are the day deals set up in Square (Monday Night
+        // Football, Taco Tuesday); Square decides by the day the order is placed.
+        pricingOptions: { autoApplyTaxes: true, autoApplyDiscounts: true },
         metadata: {
           channel: isDelivery ? "DELIVERY" : body.channel,
           ...(body.table?.trim() && !isDelivery ? { table: body.table.trim() } : {}),

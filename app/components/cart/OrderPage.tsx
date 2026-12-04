@@ -129,6 +129,7 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
   // Square's exact Florida sales tax for this cart (estimated until it answers).
   const quote = useQuote(items, totalCents);
   const taxCents = quote.taxCents;
+  const discountCents = quote.discountCents ?? 0; // today's deal, if the cart earns one
   // "Edit" on a cart line reopens the item panel with that line's choices.
   const byId = new Map(menu.map((m) => [m.id, m]));
   const [editing, setEditing] = useState<string | null>(null); // cart line key
@@ -158,7 +159,7 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
   const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuote | null>(null);
   const deliveryFee = isDelivery ? deliveryQuote?.feeCents ?? 0 : 0;
   const serviceFee = isDelivery ? serviceFeeCents(totalCents) : 0;
-  const chargeCents = totalCents + taxCents + tipCents + deliveryFee + serviceFee;
+  const chargeCents = totalCents - discountCents + taxCents + tipCents + deliveryFee + serviceFee;
   const pickMode = (m: OrderMode) => {
     if (m === mode) return;
     setMode(m);
@@ -356,6 +357,12 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
                     <dt>Food</dt>
                     <dd>{money(totalCents)}</dd>
                   </div>
+                  {discountCents > 0 && (
+                    <div className="flex justify-between gap-3 text-sm text-green-400">
+                      <dt>{quote.discountLabel || "Today's deal"}</dt>
+                      <dd className="shrink-0">-{money(discountCents)}</dd>
+                    </div>
+                  )}
                   {isDelivery && (
                     <>
                       <div className="flex justify-between text-sm text-white/70">
@@ -391,6 +398,7 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
               taxCents={taxCents}
               mode={current}
               feesCents={deliveryFee + serviceFee}
+              discountCents={discountCents}
               onDeliveryQuote={setDeliveryQuote}
               onPlaced={setPlaced}
             />

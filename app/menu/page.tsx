@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Header from "../components/Header";
+import DealsModal from "../components/DealsModal";
 import Footer from "../components/Footer";
 import MenuWrapper from "../components/MenuWrapper";
 import { getMenu } from "@/lib/catalog";
@@ -25,6 +26,7 @@ export default async function MenuPage() {
   const items = await getMenu();
   return (
     <div className="min-h-screen bg-black text-white">
+      <DealsModal />
       <Header />
       <main>
         <MenuWrapper items={items} />
