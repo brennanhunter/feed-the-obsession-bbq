@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       <p style="margin:16px 0 0;color:#999;font-size:12px">Sent from the ${esc(business.name)} website catering form.</p>
     </div>`;
 
-  const to = (process.env.CATERING_NOTIFY_TO ?? "contact@ftobbq.com,hunter@xtremery.com")
+  const to = (process.env.CATERING_NOTIFY_TO ?? "feedtheobsession.joe@gmail.com,hunter@xtremery.com")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);

@@ -13,8 +13,8 @@ export const business = {
 
   phone: "386-507-4309",
   phoneHref: "tel:386-507-4309",
-  email: "contact@ftobbq.com",
-  emailHref: "mailto:contact@ftobbq.com",
+  email: "feedtheobsession.joe@gmail.com",
+  emailHref: "mailto:feedtheobsession.joe@gmail.com",
 
   address: {
     street: "1204 E New York Ave",
