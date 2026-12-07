@@ -18,7 +18,7 @@ export const DEALS: Deal[] = [
     title: "Sampler + a plate half off",
     body: "Grab The Sampler for the crew and add any single plate for half price. Mondays only.",
     href: "/menu",
-    photo: "/pictures/menu/rib-plate.jpg",
+    photo: "/pictures/menu/dish-composition.jpg",
     // Football season: set the last Monday here (and switch the rule off in Square) when it ends.
   },
   {
@@ -27,7 +27,7 @@ export const DEALS: Deal[] = [
     title: "Buy 2, get 1 free",
     body: "Tacos, nachos, taquitos or a quesadilla, $9.99 each with a side. Mix and match, third one's on us. Tuesdays only.",
     href: "/menu#specials",
-    photo: "/pictures/menu/bbq-nachos.jpg",
+    photo: "/pictures/menu/tuesday-special.jpg",
   },
 ];
 

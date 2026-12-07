@@ -313,11 +313,23 @@ function describe(title: string): string {
 // DoorDash allows them on the restaurant's own site). Only items the photo
 // actually shows get one; everything else stays text-only.
 const PHOTOS: [RegExp, string][] = [
-  [/^brisket plate with 1 side$/, "brisket-plate"],
-  [/^brisket plate, no side$/, "brisket-no-side"],
+  // Official DoorDash-shoot photos (Dec 2026).
+  [/^brisket plate/, "brisket-platter"],
+  [/^pulled pork plate/, "pulled-pork"],
+  [/^chicken salad plate/, "chicken-salad"],
+  [/^chicken plate/, "chicken-plate"],
+  [/^2 meat plate/, "two-meat-combo"],
+  [/^3 meat plate/, "three-meat-combo"],
+  [/^sampler/, "dish-composition"],
+  [/monday special/, "monday-special"],
+  [/taco tuesday/, "tuesday-special"],
+  [/wednesday special/, "loaded-potato"],
+  [/thursday special|^slider/, "thursday-special"],
+  [/whole smoked brisket/, "whole-brisket"],
+  [/^side$/, "baked-beans"],
+  // Still the temporary DoorDash-listing photos (no official shot yet).
   [/^rib plate with 1 side$/, "rib-plate"],
   [/^sliced pork plate$/, "sliced-pork-plate"],
-  [/taco tuesday/, "bbq-nachos"],
   [/smoked wings|wing special/, "smoked-wings"],
   [/bbq sauce/, "bbq-sauce"],
 ];

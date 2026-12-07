@@ -365,9 +365,9 @@ export function ItemRow({ item }: { item: MenuItem }) {
           <Image
             src={item.photo}
             alt=""
-            width={128}
-            height={128}
-            className="h-14 w-14 shrink-0 rounded-lg object-cover"
+            width={256}
+            height={192}
+            className="h-20 w-24 sm:h-24 sm:w-32 shrink-0 rounded-xl object-cover"
           />
         )}
         <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
