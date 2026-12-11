@@ -323,7 +323,7 @@ const PHOTOS: [RegExp, string][] = [
   [/^sampler/, "dish-composition"],
   [/monday special/, "monday-special"],
   [/taco tuesday/, "tuesday-special"],
-  [/wednesday special/, "loaded-potato"],
+  [/wednesday special/, "loaded-tater"],
   [/thursday special|^slider/, "thursday-special"],
   [/whole smoked brisket/, "whole-brisket"],
   [/^side$/, "baked-beans"],
