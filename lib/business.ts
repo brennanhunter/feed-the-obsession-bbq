@@ -3,6 +3,22 @@
 
 const ADDRESS_FULL = "1204 E New York Ave, DeLand, FL 32724";
 const q = encodeURIComponent(ADDRESS_FULL);
+// From 2027 the shop opens every other Sunday (normal hours), starting Jan 3.
+// The Sundays in between are closed: Jan 10, Jan 24, Feb 7, and so on.
+const SUNDAY_RULE_START = "2027-01-01";
+function closedAlternateSundays(): string[] {
+  const out: string[] = [];
+  const day = new Date(Date.UTC(2027, 0, 10)); // first closed Sunday
+  const end = Date.UTC(2029, 0, 1);
+  while (day.getTime() < end) {
+    out.push(day.toISOString().slice(0, 10));
+    day.setUTCDate(day.getUTCDate() + 14);
+  }
+  return out;
+}
+const todayET = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+
 const nameAndAddress = encodeURIComponent(`Feed The Obsession Barbecue, ${ADDRESS_FULL}`);
 
 export const business = {
@@ -45,11 +61,23 @@ export const business = {
       closes: "21:00",
     },
   ] as { days: string[]; opens: string; closes: string }[],
-  hoursDisplay: "Daily 12–8 PM · Fri 12–9 PM",
+  get hoursDisplay(): string {
+    return todayET() >= SUNDAY_RULE_START
+      ? "Mon–Sat 12–8 PM · Fri 12–9 PM · Every other Sun 12–8 PM"
+      : "Daily 12–8 PM · Fri 12–9 PM";
+  },
   // Whole days the shop is closed (holidays), as YYYY-MM-DD in Eastern time.
   // The site shows "Closed today", offers no pickup times that day, and
   // checkout refuses orders for it.
-  closedDates: ["2026-11-26", "2026-11-27", "2026-11-29"] as string[],
+  closedDates: [
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-29",
+    "2026-12-19",
+    "2026-12-25",
+    "2026-12-26",
+    ...closedAlternateSundays(),
+  ] as string[],
 
   maps: {
     // Turn-by-turn directions to the shop.
