@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { business } from "@/lib/business";
 import { DELIVERY_AREA_LABEL, DELIVERY_MIN_CENTS } from "@/lib/delivery";
-import { MODE_LABEL, modesAvailable, readOrderMode, saveOrderMode, type OrderMode } from "./cart/orderMode";
+import ModeSwitch from "./cart/ModeSwitch";
+import { chooseOrderMode, modesAvailable, onOrderModeChange, readOrderMode, type OrderMode } from "./cart/orderMode";
 
 const noopSubscribe = () => () => {};
 
@@ -16,39 +17,19 @@ export default function OrderModePicker() {
   // delivery flag are client-only.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [mode, setMode] = useState<OrderMode>(readOrderMode);
+  // Follow a pick made elsewhere (the "How do you want it?" question).
+  useEffect(() => onOrderModeChange(setMode), []);
 
   if (!mounted) return null;
   const modes = modesAvailable();
   const current: OrderMode = modes.includes(mode) ? mode : "PICKUP";
 
-  const pick = (m: OrderMode) => {
-    setMode(m);
-    saveOrderMode(m);
-  };
+  const pick = (m: OrderMode) => chooseOrderMode(m, "menu");
 
   return (
     <div className="mt-8 w-full flex flex-col items-center">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/50">How do you want it?</p>
-      <div
-        role="radiogroup"
-        aria-label="Dine-in, pickup or delivery"
-        className={`mt-3 w-full max-w-md grid ${modes.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-1 p-1 rounded-full bg-white/[0.06] border border-white/10`}
-      >
-        {modes.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={current === m}
-            onClick={() => pick(m)}
-            className={`py-3 rounded-full text-sm font-bold uppercase tracking-wider transition-all ${
-              current === m ? "bg-brand-primary text-white" : "text-white/60 hover:text-white"
-            }`}
-          >
-            {MODE_LABEL[m]}
-          </button>
-        ))}
-      </div>
+      <ModeSwitch modes={modes} value={current} onPick={pick} className="mt-3 w-full max-w-md" />
       {current === "DINE_IN" ? (
         <div className="mt-4 w-full max-w-md rounded-2xl border border-brand-primary/60 bg-brand-primary/10 px-5 py-4">
           <p className="font-display text-xl tracking-wider uppercase">At McSorley&apos;s? You&apos;re in the right place.</p>

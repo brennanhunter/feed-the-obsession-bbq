@@ -3,11 +3,14 @@
 // dine-in only for this visit (sessionStorage), so a customer who scanned the
 // bar card at McSorley's isn't stuck in dine-in next time they order from home.
 // Client-only helpers.
+import { track } from "@/lib/track";
 import { DELIVERY_FLAG } from "@/lib/delivery";
 
 export type OrderMode = "DINE_IN" | "PICKUP" | "DELIVERY";
 const KEY = "fto-order-mode";
 const DINE_KEY = "fto-dine-in";
+const ASKED_KEY = "fto-mode-asked"; // "Pickup or delivery?" already shown this visit
+const CHANGED = "fto:order-mode";
 
 export const MODE_LABEL: Record<OrderMode, string> = { DINE_IN: "Dine-in", PICKUP: "Pickup", DELIVERY: "Delivery" };
 
@@ -67,5 +70,34 @@ export function saveOrderMode(m: OrderMode) {
     }
   } catch {
     /* private mode etc. — the choice just won't carry over */
+  }
+}
+
+// The customer tapped a mode: remember it, tell any other switch on the page,
+// and count it. `where` says which control they used.
+export function chooseOrderMode(m: OrderMode, where: "menu" | "first item" | "checkout" | "checkout nudge") {
+  saveOrderMode(m);
+  window.dispatchEvent(new CustomEvent<OrderMode>(CHANGED, { detail: m }));
+  track("Order mode picked", { mode: MODE_LABEL[m], where });
+}
+
+export function onOrderModeChange(fn: (m: OrderMode) => void): () => void {
+  const on = (e: Event) => fn((e as CustomEvent<OrderMode>).detail);
+  window.addEventListener(CHANGED, on);
+  return () => window.removeEventListener(CHANGED, on);
+}
+
+// Should we ask "How do you want it?" now? Only when delivery is offered, the
+// customer never picked a mode (here, by link, or on an earlier visit), and we
+// haven't asked this visit. Marks it asked.
+export function shouldAskMode(): boolean {
+  if (!deliveryVisible()) return false;
+  try {
+    if (modeFromUrl() || localStorage.getItem(KEY) || sessionStorage.getItem(DINE_KEY) || sessionStorage.getItem(ASKED_KEY))
+      return false;
+    sessionStorage.setItem(ASKED_KEY, "1");
+    return true;
+  } catch {
+    return false; // can't remember the answer, so don't nag on every item
   }
 }

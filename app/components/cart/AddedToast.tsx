@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 
 // One shared "Added …" confirmation for the whole site, so adding items from
 // several menu rows in a row shows one toast instead of a stack of them.
-const EVENT = "fto:added";
+export const ADDED_EVENT = "fto:added";
 
 export function announceAdded(msg: string) {
-  window.dispatchEvent(new CustomEvent<string>(EVENT, { detail: msg }));
+  window.dispatchEvent(new CustomEvent<string>(ADDED_EVENT, { detail: msg }));
 }
 
 export default function AddedToast() {
@@ -19,9 +19,9 @@ export default function AddedToast() {
       clearTimeout(t);
       t = setTimeout(() => setMsg(""), 2200);
     };
-    window.addEventListener(EVENT, on);
+    window.addEventListener(ADDED_EVENT, on);
     return () => {
-      window.removeEventListener(EVENT, on);
+      window.removeEventListener(ADDED_EVENT, on);
       clearTimeout(t);
     };
   }, []);

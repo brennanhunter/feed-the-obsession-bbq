@@ -36,8 +36,8 @@ export default function PrivacyPage() {
           <strong>Catering and event requests:</strong> the contact and event details you give us in the form.
         </li>
         <li>
-          <strong>Website basics:</strong> we use Vercel Web Analytics for simple, anonymous visit counts (no
-          advertising cookies). Your browser saves your cart and checkout details on your own device so your next
+          <strong>Website basics:</strong> we use Vercel Web Analytics for simple, anonymous counts of visits and
+          ordering steps, like how many people pick delivery (no advertising cookies). Your browser saves your cart and checkout details on your own device so your next
           order is faster; you can clear them any time by clearing your browser data.
         </li>
       </ul>

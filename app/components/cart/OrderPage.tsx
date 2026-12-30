@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/track";
 import Link from "next/link";
 import { useCart } from "./CartContext";
 import Checkout, { type DeliveryQuote, type PlacedOrder } from "./Checkout";
@@ -12,7 +13,8 @@ import { business } from "@/lib/business";
 import { getOpenStatus } from "@/lib/hours";
 import type { MenuItem } from "@/lib/catalog";
 import { DELIVERY_AREA_LABEL, DELIVERY_MIN_CENTS, DRIVER_TIP_FLATS_CENTS, serviceFeeCents } from "@/lib/delivery";
-import { MODE_LABEL, modesAvailable, readOrderMode, saveOrderMode, type OrderMode } from "./orderMode";
+import ModeSwitch from "./ModeSwitch";
+import { MODE_LABEL, chooseOrderMode, modesAvailable, readOrderMode, type OrderMode } from "./orderMode";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -160,11 +162,28 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
   const deliveryFee = isDelivery ? deliveryQuote?.feeCents ?? 0 : 0;
   const serviceFee = isDelivery ? serviceFeeCents(totalCents) : 0;
   const chargeCents = totalCents - discountCents + taxCents + tipCents + deliveryFee + serviceFee;
-  const pickMode = (m: OrderMode) => {
-    if (m === mode) return;
+  const pickMode = (m: OrderMode, where: "checkout" | "checkout nudge" = "checkout") => {
+    if (m === current) return;
     setMode(m);
-    saveOrderMode(m);
+    chooseOrderMode(m, where);
     setTip(NO_TIP); // a crew tip and a driver tip aren't the same thing
+  };
+  // Anonymous funnel counts (no names, addresses or amounts beyond the fee):
+  // reached checkout -> saw a delivery price -> ordered, by mode.
+  const counted = useRef({ checkout: false, quote: false });
+  useEffect(() => {
+    if (!hydrated || items.length === 0 || counted.current.checkout) return;
+    counted.current.checkout = true;
+    track("Checkout opened", { mode: MODE_LABEL[current] });
+  }, [hydrated, items.length, current]);
+  useEffect(() => {
+    if (!deliveryQuote || counted.current.quote) return;
+    counted.current.quote = true;
+    track("Delivery price shown", { fee: deliveryQuote.feeCents / 100 });
+  }, [deliveryQuote]);
+  const onPlaced = (order: PlacedOrder) => {
+    track("Order placed", { mode: MODE_LABEL[order.mode] });
+    setPlaced(order);
   };
   // Hide the phone summary bar once the payment section is on screen.
   const [payVisible, setPayVisible] = useState(false);
@@ -202,6 +221,20 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
           </Link>
         )}
       </div>
+
+      {!done && (
+        <section aria-labelledby="mode-h" className="mb-10 rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+          <h2 id="mode-h" className="font-display text-xl tracking-wider uppercase text-center">How do you want it?</h2>
+          <ModeSwitch modes={modes} value={current} onPick={(m) => pickMode(m)} className="mt-3 w-full max-w-md mx-auto" />
+          <p className="mt-3 text-sm text-white/60 text-center">
+            {isDelivery
+              ? `Delivered by Uber · ${money(DELIVERY_MIN_CENTS)} minimum · ${DELIVERY_AREA_LABEL}`
+              : isDineIn
+                ? "At McSorley's: we'll bring it out to you and call your name"
+                : "Pick it up at the window, no extra fees"}
+          </p>
+        </section>
+      )}
 
       <div className="grid gap-10 lg:grid-cols-[1fr_400px] lg:items-start">
         {/* Left: review */}
@@ -306,35 +339,30 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
                 <h2 id="pay-h" className="font-display text-xl tracking-wider uppercase">
                   2. {MODE_LABEL[current]} &amp; payment
                 </h2>
-                <div className="mt-4">
-                  <div
-                    role="radiogroup"
-                    aria-label="Dine-in, pickup or delivery"
-                    className={`grid ${modes.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-1 p-1 rounded-full bg-black/40 border border-white/10`}
-                  >
-                    {modes.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={current === m}
-                        onClick={() => pickMode(m)}
-                        className={`py-2.5 rounded-full text-sm font-bold uppercase tracking-wider transition-all ${
-                          current === m ? "bg-brand-primary text-white" : "text-white/60 hover:text-white"
-                        }`}
-                      >
-                        {MODE_LABEL[m]}
-                      </button>
-                    ))}
+                {current === "PICKUP" && modes.includes("DELIVERY") && (
+                  <div className="mt-3 rounded-xl border border-brand-primary/50 bg-brand-primary/10 px-4 py-3 text-sm">
+                    {totalCents >= DELIVERY_MIN_CENTS ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-white/80">Rather have it brought to you?</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pickMode("DELIVERY", "checkout nudge");
+                            // The pickup card above goes away; keep the address fields in view.
+                            setTimeout(() => document.getElementById("payment")?.scrollIntoView({ block: "start" }), 50);
+                          }}
+                          className="shrink-0 px-4 py-2 rounded-full bg-brand-primary font-bold hover:opacity-80 transition-all"
+                        >
+                          Get it delivered
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-white/80">
+                        Want it delivered? Add {money(DELIVERY_MIN_CENTS - totalCents)} more in food and we can bring it to you.
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-2 text-xs text-white/50 text-center">
-                    {isDelivery
-                      ? `Delivered by Uber · ${money(DELIVERY_MIN_CENTS)} minimum · ${DELIVERY_AREA_LABEL}`
-                      : isDineIn
-                        ? "At McSorley's: we'll bring it out to you and call your name"
-                        : "Pick it up at the window, no extra fees"}
-                  </p>
-                </div>
+                )}
                 <div className="mt-4">
                   <TipPicker
                     subtotalCents={totalCents}
@@ -400,7 +428,7 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
               feesCents={deliveryFee + serviceFee}
               discountCents={discountCents}
               onDeliveryQuote={setDeliveryQuote}
-              onPlaced={setPlaced}
+              onPlaced={onPlaced}
             />
           </section>
         </aside>
