@@ -46,6 +46,7 @@ export default function PrivacyPage() {
       <ul>
         <li>To make, hand off and deliver your order, and to contact you about it.</li>
         <li>To send your order confirmation and receipt, and occasionally a quick follow-up about your order.</li>
+        <li>If delivery is down and you ask us to, to email you when it&rsquo;s back, with a deal. Reply &ldquo;stop&rdquo; any time.</li>
         <li>To answer your questions and messages.</li>
         <li>To run and improve our menu, website and service.</li>
       </ul>

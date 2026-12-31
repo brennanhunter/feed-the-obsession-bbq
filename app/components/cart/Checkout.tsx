@@ -135,7 +135,7 @@ export default function Checkout({
   const zipOk = addr ? zipDeliverable(addr.zip) : false;
   const [requote, setRequote] = useState(0);
   const quoteKey = addr && zipOk ? JSON.stringify([addr.street, addr.unit, addr.city, addr.zip, pickup, requote]) : "";
-  const [dq, setDq] = useState<{ key: string; quote?: DeliveryQuote; error?: string } | null>(null);
+  const [dq, setDq] = useState<{ key: string; quote?: DeliveryQuote; error?: string; down?: boolean } | null>(null);
   useEffect(() => {
     if (!quoteKey || !addr) return;
     const ctrl = new AbortController();
@@ -148,7 +148,11 @@ export default function Checkout({
           signal: ctrl.signal,
         });
         if (!res.ok) {
-          setDq({ key: quoteKey, error: (await res.text()) || "Couldn't price delivery to that address." });
+          setDq({
+            key: quoteKey,
+            error: (await res.text()) || "Couldn't price delivery to that address.",
+            down: res.status === 502 || res.status === 503, // Uber's side, not their address
+          });
           return;
         }
         setDq({ key: quoteKey, quote: (await res.json()) as DeliveryQuote });
@@ -164,6 +168,10 @@ export default function Checkout({
   }, [quoteKey]);
   const liveQuote = isDelivery && dq && dq.key === quoteKey ? dq : null;
   const deliveryQuote = liveQuote?.quote ?? null;
+  // Delivery is down: no payment. They can leave their info and we email them
+  // (with a deal) when it's back.
+  const deliveryDown = Boolean(liveQuote?.down);
+  const [waitlist, setWaitlist] = useState<"idle" | "sending" | "done">("idle");
   useEffect(() => {
     onDeliveryQuote?.(deliveryQuote);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -188,6 +196,28 @@ export default function Checkout({
     } catch (e) {
       initStarted.current = false; // allow a retry on failure
       console.error("Square card init failed:", e);
+    }
+  }
+
+  async function joinWaitlist() {
+    setError("");
+    if (!addr) return;
+    if (!name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) || phone.replace(/\D/g, "").length < 10) {
+      setError("Please add your name, a 10-digit phone number and your email.");
+      return;
+    }
+    setWaitlist("sending");
+    try {
+      const res = await fetch("/api/delivery/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, email, address: addr, foodCents: totalCents }),
+      });
+      if (!res.ok) throw new Error((await res.text()) || "Something went wrong.");
+      setWaitlist("done");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setWaitlist("idle");
     }
   }
 
@@ -472,7 +502,14 @@ export default function Checkout({
             ) : !zipOk ? (
               <p className="text-brand-primary">We deliver to {DELIVERY_AREA_LABEL} for now. Pickup is always open!</p>
             ) : liveQuote?.error ? (
-              <p className="text-brand-primary">{liveQuote.error}</p>
+              deliveryDown ? (
+                <p className="text-white/80">
+                  <strong className="text-brand-primary">Delivery is down right now, sorry about that!</strong> Finish your info
+                  below and we&apos;ll email you a delivery deal when it&apos;s back. Hungry now? Switch to pickup.
+                </p>
+              ) : (
+                <p className="text-brand-primary">{liveQuote.error}</p>
+              )
             ) : deliveryQuote ? (
               <p className="text-white">
                 <span className="text-green-400">●</span> Uber delivery <strong>{money(deliveryQuote.feeCents)}</strong>
@@ -514,11 +551,30 @@ export default function Checkout({
       />
 
       {/* Square injects the secure card fields here (PAN never touches our server). */}
-      <p className="text-sm text-white/70 mb-1.5">Card details</p>
-      <div id="card-container" className="mb-4 p-3 rounded-xl bg-white" />
+      <div className={deliveryDown ? "hidden" : undefined}>
+        <p className="text-sm text-white/70 mb-1.5">Card details</p>
+        <div id="card-container" className="mb-4 p-3 rounded-xl bg-white" />
+      </div>
 
       {error && <p className="mb-3 text-red-400 text-sm">{error}</p>}
 
+      {deliveryDown &&
+        (waitlist === "done" ? (
+          <p role="status" className="rounded-xl border border-green-400/40 bg-green-400/10 p-4 text-sm">
+            <strong>You&apos;re on the list.</strong> Your order wasn&apos;t placed and nothing was charged. We&apos;ll email you a
+            delivery deal as soon as delivery is back. Want it today? Switch to pickup above.
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={joinWaitlist}
+            disabled={waitlist === "sending"}
+            className="w-full py-3 rounded-full bg-brand-primary font-bold disabled:opacity-50"
+          >
+            {waitlist === "sending" ? "Sending…" : "Email me when delivery is back"}
+          </button>
+        ))}
+      {!deliveryDown && (
       <button
         type="button"
         onClick={pay}
@@ -527,6 +583,7 @@ export default function Checkout({
       >
         {status === "paying" ? "Processing…" : `Pay ${money(totalCents - discountCents + taxCents + tipCents + feesCents)}`}
       </button>
+      )}
       <p className="mt-3 text-xs text-white/50 text-center leading-relaxed">
         🔒 Secure checkout by Square. Your card details go straight to Square and never touch our servers.
         <br />
