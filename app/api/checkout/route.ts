@@ -14,6 +14,7 @@ import {
   deliveryAllowedOnServer,
   DELIVERY_MIN_CENTS,
   DELIVERY_AREA_LABEL,
+  DELIVERY_DOWN,
   e164,
   MAX_DELIVERY_FEE_CENTS,
   PREP_MINUTES,
@@ -190,6 +191,7 @@ export async function POST(req: Request) {
     const q = await quoteDelivery({ dropoff, dropoffPhone, valueCents: foodCentsCalc, times: uberTimes });
     if (!q.ok) {
       console.warn("[checkout] Uber quote refused:", q.message);
+      if (!q.badAddress) return new Response(DELIVERY_DOWN, { status: 503 });
       return new Response("Sorry, we can't deliver to that address right now — please choose pickup", { status: 422 });
     }
     if (q.quote.feeCents > MAX_DELIVERY_FEE_CENTS) {

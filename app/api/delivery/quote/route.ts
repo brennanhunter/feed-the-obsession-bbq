@@ -1,6 +1,7 @@
 import {
   cleanAddress,
   DELIVERY_AREA_LABEL,
+  DELIVERY_DOWN,
   deliveryAllowedOnServer,
   e164,
   MAX_DELIVERY_FEE_CENTS,
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
     });
     if (!r.ok) {
       console.warn("[delivery quote] Uber said no:", r.message);
+      if (!r.badAddress) return new Response(DELIVERY_DOWN, { status: 503 });
       return new Response("Sorry, we can't deliver to that address right now. Pickup is always open!", { status: 422 });
     }
     if (r.quote.feeCents > MAX_DELIVERY_FEE_CENTS) {
@@ -59,6 +61,6 @@ export async function POST(req: Request) {
     return Response.json({ feeCents: r.quote.feeCents, dropoffEta: r.quote.dropoffEta });
   } catch (e) {
     console.error("[delivery quote] failed", e);
-    return new Response("Couldn't get a delivery price — please try again", { status: 502 });
+    return new Response(DELIVERY_DOWN, { status: 502 });
   }
 }

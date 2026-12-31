@@ -34,6 +34,9 @@ export const FTO_DELIVERY_BONUS_CENTS = 100; // stays with FTO on every website 
 export const xtremeryFeeCents = (foodCents: number) => Math.round((foodCents * SERVICE_FEE_PCT) / 100);
 export const serviceFeeCents = (foodCents: number) => xtremeryFeeCents(foodCents) + FTO_DELIVERY_BONUS_CENTS;
 
+// Shown when Uber turns us down for a reason that isn't the customer's address.
+export const DELIVERY_DOWN = "Delivery is down right now, sorry about that! You can still order pickup.";
+
 // Driver tip buttons ($3 / $5 / $7 + Other); a flat amount reads right for a driver.
 export const DRIVER_TIP_FLATS_CENTS = [300, 500, 700] as const;
 

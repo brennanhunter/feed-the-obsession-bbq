@@ -43,7 +43,7 @@ async function token(): Promise<string> {
   return j.access_token;
 }
 
-async function api<T>(path: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; status: number; message: string }> {
+async function api<T>(path: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; status: number; code?: string; message: string }> {
   const res = await fetch(`https://api.uber.com/v1/customers/${CUSTOMER_ID}${path}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
@@ -52,15 +52,17 @@ async function api<T>(path: string, body: unknown): Promise<{ ok: true; data: T 
   const text = await res.text();
   if (!res.ok) {
     let message = text.slice(0, 300);
+    let code: string | undefined;
     try {
       const j = JSON.parse(text) as { message?: string; code?: string; metadata?: unknown };
+      code = j.code;
       message = j.message || j.code || message;
       // Uber's message is often generic; the code and metadata say what's wrong.
       console.warn(`[uber] ${res.status} ${path}`, j.code, JSON.stringify(j.metadata ?? null)?.slice(0, 500));
     } catch {
       /* keep raw text */
     }
-    return { ok: false, status: res.status, message };
+    return { ok: false, status: res.status, code, message };
   }
   return { ok: true, data: JSON.parse(text) as T };
 }
@@ -73,6 +75,11 @@ export function pickupTimes(readyAt: Date, scheduled: boolean, windowMinutes: nu
     : { pickup_ready_dt: iso(readyAt) };
 }
 
+// Uber's codes for "that address is the problem". Anything else (account
+// blocked, bad request, no couriers, Uber outage) isn't the customer's address,
+// so they're told delivery is down instead.
+const ADDRESS_CODES = ["address_undeliverable", "unknown_location"];
+
 export type UberQuote = { id: string; feeCents: number; dropoffEta: string; expires: string };
 
 export async function quoteDelivery(opts: {
@@ -80,7 +87,7 @@ export async function quoteDelivery(opts: {
   dropoffPhone: string; // E.164
   valueCents: number;
   times: ReturnType<typeof pickupTimes>;
-}): Promise<{ ok: true; quote: UberQuote } | { ok: false; message: string }> {
+}): Promise<{ ok: true; quote: UberQuote } | { ok: false; badAddress: boolean; message: string }> {
   const r = await api<{ id: string; fee: number; dropoff_eta: string; expires: string }>("/delivery_quotes", {
     pickup_address: PICKUP_ADDRESS,
     pickup_phone_number: PICKUP_PHONE,
@@ -89,7 +96,7 @@ export async function quoteDelivery(opts: {
     manifest_total_value: opts.valueCents,
     ...opts.times,
   });
-  if (!r.ok) return { ok: false, message: r.message };
+  if (!r.ok) return { ok: false, badAddress: ADDRESS_CODES.includes(r.code ?? ""), message: r.message };
   return { ok: true, quote: { id: r.data.id, feeCents: r.data.fee, dropoffEta: r.data.dropoff_eta, expires: r.data.expires } };
 }
 
