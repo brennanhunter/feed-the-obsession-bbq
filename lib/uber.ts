@@ -53,8 +53,10 @@ async function api<T>(path: string, body: unknown): Promise<{ ok: true; data: T 
   if (!res.ok) {
     let message = text.slice(0, 300);
     try {
-      const j = JSON.parse(text) as { message?: string; code?: string };
+      const j = JSON.parse(text) as { message?: string; code?: string; metadata?: unknown };
       message = j.message || j.code || message;
+      // Uber's message is often generic; the code and metadata say what's wrong.
+      console.warn(`[uber] ${res.status} ${path}`, j.code, JSON.stringify(j.metadata ?? null)?.slice(0, 500));
     } catch {
       /* keep raw text */
     }
