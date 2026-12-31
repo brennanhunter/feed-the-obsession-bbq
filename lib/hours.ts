@@ -3,6 +3,10 @@ import { business } from "./business";
 const TZ = "America/New_York";
 const PREP_MIN = 20; // earliest ASAP/first slot lead time
 const SLOT_MIN = 30; // pickup slot granularity
+// Last ASAP order, in minutes before closing: long enough to make the food,
+// and for delivery, to get the driver there while the window is still open.
+const ASAP_CUTOFF_MIN = { pickup: 20, delivery: 30 };
+export const asapCutoffMinutes = (delivery: boolean) => (delivery ? ASAP_CUTOFF_MIN.delivery : ASAP_CUTOFF_MIN.pickup);
 
 const toMins = (s: string) => {
   const [h, m] = s.split(":").map(Number);
@@ -82,6 +86,11 @@ export function isOpenAt(date: Date): boolean {
   return mins >= toMins(hrs.opens) && mins < toMins(hrs.closes);
 }
 
+/** Can someone order for right now? Open, and not inside the last-order cutoff. */
+export function canOrderAsap(at: Date, delivery: boolean): boolean {
+  return isOpenAt(at) && isOpenAt(new Date(at.getTime() + asapCutoffMinutes(delivery) * 60_000));
+}
+
 export function getOpenStatus(): { open: boolean; label: string } {
   const now = nowET();
   const today = hoursOn(now.weekday, now.year, now.month, now.day);
@@ -109,10 +118,9 @@ export function etDaysAhead(date: Date): number {
  * `leadDays` > 0 (whole cuts in the cart) drops ASAP and starts the slots that
  * many calendar days out, so a 2-day item can't be picked up sooner.
  */
-export function getPickupOptions(leadDays = 0): { asap: boolean; slots: PickupOption[] } {
+export function getPickupOptions(leadDays = 0, delivery = false): { asap: boolean; slots: PickupOption[] } {
   const now = nowET();
-  const today = hoursOn(now.weekday, now.year, now.month, now.day);
-  const asap = leadDays > 0 ? false : today ? now.mins >= toMins(today.opens) && now.mins < toMins(today.closes) : false;
+  const asap = leadDays > 0 ? false : canOrderAsap(new Date(), delivery);
   const maxSlots = 64; // up to four days to choose from
 
   const slots: PickupOption[] = [];

@@ -5,7 +5,8 @@ import { isSpecialAvailable, specialLabel } from "@/lib/specials";
 import { sendEmail } from "@/lib/mailer";
 import { orderConfirmationEmail, type OrderEmailLine, type OrderEmailDelivery } from "@/lib/order-email";
 import { orderNotifyEmail } from "@/lib/order-notify";
-import { etDaysAhead, formatPickupLabel, isOpenAt } from "@/lib/hours";
+import { asapCutoffMinutes, canOrderAsap, etDaysAhead, formatPickupLabel, isOpenAt } from "@/lib/hours";
+import { checkoutError } from "@/lib/card-errors";
 import { business } from "@/lib/business";
 import { MAX_TIP_CENTS } from "@/lib/tips";
 import {
@@ -109,6 +110,11 @@ export async function POST(req: Request) {
     pickupAt = d.toISOString();
   } else if (!isOpenAt(new Date())) {
     return new Response("We're closed right now — please choose a pickup time when we're open", { status: 400 });
+  } else if (!canOrderAsap(new Date(), isDelivery)) {
+    return new Response(
+      `We stop taking ${isDelivery ? "delivery" : "same-day"} orders ${asapCutoffMinutes(isDelivery)} minutes before closing — please choose a time for another day`,
+      { status: 400 }
+    );
   }
   const pickupLabel = pickupAt ? formatPickupLabel(pickupAt) : "ASAP";
   const servedAt = pickupAt ? new Date(pickupAt) : new Date();
@@ -419,9 +425,8 @@ export async function POST(req: Request) {
 
     return Response.json({ ok: true, orderId, ...(delivery ? { trackingUrl: delivery.trackingUrl } : {}) });
   } catch (err: unknown) {
-    const e = err as { errors?: { detail?: string }[]; message?: string };
-    const detail = e?.errors?.[0]?.detail || e?.message || "Payment failed";
-    console.error("Checkout error:", err);
-    return new Response(detail, { status: 502 });
+    console.error("Checkout error:", err); // Square's own wording stays in the logs
+    const { message, status } = checkoutError(err);
+    return new Response(message, { status });
   }
 }

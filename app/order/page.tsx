@@ -9,6 +9,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Your Order",
   description: "Review your Feed The Obsession BBQ order and pay securely for pickup in DeLand, FL.",
+  alternates: { canonical: "/order" },
   robots: { index: false, follow: true },
 };
 

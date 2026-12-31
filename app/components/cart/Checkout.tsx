@@ -118,12 +118,12 @@ export default function Checkout({
   const leadDays = items.reduce((m, i) => Math.max(m, i.leadDays ?? 0), 0);
   useEffect(() => {
     setOpenStatus(getOpenStatus());
-    const opts = getPickupOptions(leadDays);
+    const opts = getPickupOptions(leadDays, isDelivery);
     setPickupOpts(opts);
     setPickup((prev) =>
       prev !== "asap" && opts.slots.some((s) => s.iso === prev) ? prev : opts.asap ? "asap" : opts.slots[0]?.iso ?? ""
     );
-  }, [leadDays]);
+  }, [leadDays, isDelivery]);
   const pickupDays: string[] = [];
   if (pickupOpts?.asap) pickupDays.push("Today");
   for (const sl of pickupOpts?.slots ?? []) if (!pickupDays.includes(sl.day)) pickupDays.push(sl.day);
@@ -411,7 +411,9 @@ export default function Checkout({
               <span className="text-white/70">{isDelivery ? "Delivery time" : channel === "DINE_IN" ? "Ready time" : "Pickup time"}</span>
             ) : (
               <span className="text-brand-primary font-semibold">
-                We&apos;re closed right now — schedule a {isDelivery ? "delivery" : "pickup"} time
+                {openStatus?.open && leadDays === 0
+                  ? `Too close to closing for ${isDelivery ? "a delivery" : "an order"} right now — pick a later time`
+                  : `We're closed right now — schedule a ${isDelivery ? "delivery" : "pickup"} time`}
               </span>
             )}
           </label>

@@ -23,8 +23,9 @@ const nameAndAddress = encodeURIComponent(`Feed The Obsession Barbecue, ${ADDRES
 
 export const business = {
   name: "Feed The Obsession BBQ",
-  // Canonical production origin (no trailing slash). Update if the domain changes.
-  url: "https://feedtheobsessionbbq.com",
+  // Canonical production origin (no trailing slash). Must be the www address:
+  // the bare domain redirects to it.
+  url: "https://www.feedtheobsessionbbq.com",
   tagline: "Veteran-Owned Wood-Smoked BBQ in DeLand, FL",
 
   phone: "386-507-4309",
