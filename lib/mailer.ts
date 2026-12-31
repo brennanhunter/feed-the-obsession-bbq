@@ -21,6 +21,7 @@ export interface SendEmailOptions {
   text?: string;
   replyTo?: string;
   from?: string;
+  idempotencyKey?: string; // same key within 24h = Resend sends it only once
 }
 
 export async function sendEmail(opts: SendEmailOptions): Promise<{ ok: boolean; error?: string }> {
@@ -40,7 +41,10 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ ok: boolean; 
   };
 
   try {
-    const res = await resend.emails.send(payload);
+    const res = await resend.emails.send(
+      payload,
+      rest.idempotencyKey ? { idempotencyKey: rest.idempotencyKey } : undefined
+    );
     if (res.data?.id) return { ok: true };
     console.error("[mailer] send failed:", res.error?.message, { to: rest.to });
     return { ok: false, error: res.error?.message };

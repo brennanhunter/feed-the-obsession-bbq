@@ -58,6 +58,8 @@ async function api<T>(path: string, body: unknown): Promise<{ ok: true; data: T 
       code = j.code;
       message = j.message || j.code || message;
       // Uber's message is often generic; the code and metadata say what's wrong.
+      const detail = (j.metadata as { param_details?: string } | undefined)?.param_details;
+      if (detail) message = detail;
       console.warn(`[uber] ${res.status} ${path}`, j.code, JSON.stringify(j.metadata ?? null)?.slice(0, 500));
     } catch {
       /* keep raw text */
@@ -95,7 +97,11 @@ export async function quoteDelivery(opts: {
     dropoff_phone_number: opts.dropoffPhone,
     manifest_total_value: opts.valueCents,
     ...opts.times,
-  });
+  }).catch((e: unknown) => ({
+    ok: false as const,
+    code: undefined,
+    message: e instanceof Error ? e.message : String(e),
+  }));
   if (!r.ok) return { ok: false, badAddress: ADDRESS_CODES.includes(r.code ?? ""), message: r.message };
   return { ok: true, quote: { id: r.data.id, feeCents: r.data.fee, dropoffEta: r.data.dropoff_eta, expires: r.data.expires } };
 }

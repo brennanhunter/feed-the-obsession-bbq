@@ -24,6 +24,7 @@ import {
   type DeliveryAddress,
   zipDeliverable,
 } from "@/lib/delivery";
+import { alertDeliveryDown } from "@/lib/delivery-alert";
 import { createDelivery, pickupTimes, quoteDelivery, uberConfigured } from "@/lib/uber";
 
 // Browser sends only Square catalog ids + quantities. The server validates each
@@ -191,7 +192,10 @@ export async function POST(req: Request) {
     const q = await quoteDelivery({ dropoff, dropoffPhone, valueCents: foodCentsCalc, times: uberTimes });
     if (!q.ok) {
       console.warn("[checkout] Uber quote refused:", q.message);
-      if (!q.badAddress) return new Response(DELIVERY_DOWN, { status: 503 });
+      if (!q.badAddress) {
+        await alertDeliveryDown({ step: "payment", reason: q.message, dropoff, phone: body.phone, name, email, foodCents: foodCentsCalc });
+        return new Response(DELIVERY_DOWN, { status: 503 });
+      }
       return new Response("Sorry, we can't deliver to that address right now — please choose pickup", { status: 422 });
     }
     if (q.quote.feeCents > MAX_DELIVERY_FEE_CENTS) {

@@ -9,6 +9,7 @@ import {
   SCHEDULED_PICKUP_WINDOW_MINUTES,
   zipDeliverable,
 } from "@/lib/delivery";
+import { alertDeliveryDown } from "@/lib/delivery-alert";
 import { pickupTimes, quoteDelivery, uberConfigured } from "@/lib/uber";
 import { business } from "@/lib/business";
 
@@ -52,7 +53,10 @@ export async function POST(req: Request) {
     });
     if (!r.ok) {
       console.warn("[delivery quote] Uber said no:", r.message);
-      if (!r.badAddress) return new Response(DELIVERY_DOWN, { status: 503 });
+      if (!r.badAddress) {
+        await alertDeliveryDown({ step: "price", reason: r.message, dropoff: address, phone: body.phone, foodCents: valueCents });
+        return new Response(DELIVERY_DOWN, { status: 503 });
+      }
       return new Response("Sorry, we can't deliver to that address right now. Pickup is always open!", { status: 422 });
     }
     if (r.quote.feeCents > MAX_DELIVERY_FEE_CENTS) {
