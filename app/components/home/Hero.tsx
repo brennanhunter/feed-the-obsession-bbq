@@ -47,7 +47,7 @@ export default function Hero({ status }: { status: { open: boolean; label: strin
           <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/75">
             <span>
               <span className="text-brand-primary tracking-widest">★★★★★</span>{" "}
-              <span className="font-bold text-white">4.8</span> on Google
+              <span className="font-bold text-white">{business.google.rating}</span> on Google
             </span>
             <span aria-hidden className="text-white/30">|</span>
             <span className="inline-flex items-center gap-2">

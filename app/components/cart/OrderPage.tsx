@@ -127,9 +127,37 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
 }
 
 export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: MenuItem[] }) {
-  const { items, totalCents, setQty, remove, replace } = useCart();
+  const { items, totalCents, setQty, setPrices, remove, replace } = useCart();
   // Square's exact Florida sales tax for this cart (estimated until it answers).
-  const quote = useQuote(items, totalCents);
+  // A saved cart can be days old: bring its prices up to date (and say so), and
+  // flag anything that can't be ordered anymore, before the customer pays.
+  const [oldPrice, setOldPrice] = useState<Record<string, number>>({}); // line key -> what it used to show
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [refresh, setRefresh] = useState(0);
+  const quote = useQuote(
+    items,
+    totalCents,
+    (lines) => {
+      const changed = new Map<string, number>();
+      const was: Record<string, number> = {};
+      const bad: Record<string, string> = {};
+      for (const { key, line } of lines) {
+        if (line.problem) bad[key] = line.problem;
+        const item = items.find((i) => i.key === key);
+        if (!item || line.unitCents == null || Math.round(item.price * 100) === line.unitCents) continue;
+        changed.set(key, line.unitCents / 100);
+        was[key] = item.price;
+      }
+      setProblems(bad);
+      if (changed.size) {
+        setPrices(changed);
+        setOldPrice((prev) => ({ ...prev, ...was }));
+      }
+    },
+    refresh
+  );
+  const blocked = items.some((i) => problems[i.key]);
+  const repriced = items.some((i) => oldPrice[i.key] != null);
   const taxCents = quote.taxCents;
   const discountCents = quote.discountCents ?? 0; // today's deal, if the cart earns one
   // "Edit" on a cart line reopens the item panel with that line's choices.
@@ -256,7 +284,13 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
                       )}
                       <p className="text-white/50 text-sm">
                         {money(Math.round(i.price * 100))} {i.unit === "lb" ? "per lb" : "each"}
+                        {oldPrice[i.key] != null && (
+                          <span className="text-amber-300"> · price changed, was {money(Math.round(oldPrice[i.key] * 100))}</span>
+                        )}
                       </p>
+                      {problems[i.key] && (
+                        <p role="alert" className="mt-1 text-sm font-semibold text-red-400">{problems[i.key]}</p>
+                      )}
                       <div className="mt-2 flex gap-4">
                         {byId.has(i.id) && (
                           <button type="button" onClick={() => setEditing(i.key)} className="text-sm text-white/60 hover:text-brand-primary">
@@ -427,6 +461,15 @@ export default function OrderPage({ extras, menu }: { extras: MenuItem[]; menu: 
               mode={current}
               feesCents={deliveryFee + serviceFee}
               discountCents={discountCents}
+              notice={
+                blocked
+                  ? "Something in your order isn't available. Fix or remove it above to check out."
+                  : repriced
+                    ? "A menu price changed since you added it. Your total above is up to date."
+                    : undefined
+              }
+              blocked={blocked}
+              onStale={() => setRefresh((n) => n + 1)}
               onDeliveryQuote={setDeliveryQuote}
               onPlaced={onPlaced}
             />

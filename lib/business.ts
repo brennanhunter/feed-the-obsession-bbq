@@ -82,6 +82,9 @@ export const business = {
     ...closedAlternateSundays(),
   ] as string[],
 
+  // From the Google profile; update when it moves (checked 2026-12-31).
+  google: { rating: "4.8", reviews: 21 },
+
   maps: {
     // Turn-by-turn directions to the shop.
     directions: `https://www.google.com/maps/dir/?api=1&destination=${q}`,

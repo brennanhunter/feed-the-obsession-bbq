@@ -54,6 +54,9 @@ export default function Checkout({
   mode = "PICKUP",
   feesCents = 0,
   discountCents = 0,
+  notice,
+  blocked = false,
+  onStale,
   onDeliveryQuote,
   onPlaced,
 }: {
@@ -64,6 +67,9 @@ export default function Checkout({
   mode?: "DINE_IN" | "PICKUP" | "DELIVERY";
   feesCents?: number; // delivery: Uber fee + service fee, shown in the Pay amount
   discountCents?: number; // a day deal from Square's quote, taken off the Pay amount
+  notice?: string; // shown right above Pay (a price changed, or an item is unavailable)
+  blocked?: boolean; // something in the cart can't be ordered
+  onStale?: () => void; // the server says our total is old: re-price the cart
   onDeliveryQuote?: (q: DeliveryQuote | null) => void; // live Uber price, up to the order page's totals
   onPlaced?: (order: PlacedOrder) => void; // paid: the order page swaps to the confirmation
 }) {
@@ -275,9 +281,14 @@ export default function Checkout({
           pickupAt: pickup === "asap" ? undefined : pickup,
           instructions: instructions?.trim() || undefined,
           tipCents: tipCents > 0 ? tipCents : undefined,
+          expectedCents: totalCents - discountCents + taxCents, // food + tax as shown
         }),
       });
-      if (res.status === 409) setRequote((n) => n + 1); // delivery price moved: re-price, ask again
+      if (res.status === 409) {
+        // The food or delivery price moved: re-price both, ask again.
+        setRequote((n) => n + 1);
+        onStale?.();
+      }
       if (!res.ok) throw new Error((await res.text()) || "Payment failed.");
       const ok = (await res.json().catch(() => ({}))) as { trackingUrl?: string };
       if (ok.trackingUrl) setTrackingUrl(ok.trackingUrl);
@@ -558,6 +569,7 @@ export default function Checkout({
         <div id="card-container" className="mb-4 p-3 rounded-xl bg-white" />
       </div>
 
+      {notice && !deliveryDown && <p className={`mb-3 text-sm ${blocked ? "text-red-400" : "text-amber-300"}`}>{notice}</p>}
       {error && <p className="mb-3 text-red-400 text-sm">{error}</p>}
 
       {deliveryDown &&
@@ -580,7 +592,7 @@ export default function Checkout({
       <button
         type="button"
         onClick={pay}
-        disabled={status === "paying" || items.length === 0 || (isDelivery && (underMin || !deliveryQuote))}
+        disabled={status === "paying" || items.length === 0 || blocked || (isDelivery && (underMin || !deliveryQuote))}
         className="w-full py-3 rounded-full bg-brand-primary font-bold disabled:opacity-50"
       >
         {status === "paying" ? "Processing…" : `Pay ${money(totalCents - discountCents + taxCents + tipCents + feesCents)}`}

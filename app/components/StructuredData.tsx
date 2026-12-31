@@ -1,8 +1,12 @@
 import { business } from "@/lib/business";
+import { scheduleForGoogle } from "@/lib/hours";
 
 // Restaurant / LocalBusiness JSON-LD. Helps Google connect this site to your
 // Google Business Profile and show rich local results (address, cuisine, map).
 export default function StructuredData() {
+  // Sundays are every other week, which weekly hours can't say, so they're listed
+  // by date (the open ones and the closed ones) instead.
+  const { openSundays, closed } = scheduleForGoogle();
   const schema = {
     "@context": "https://schema.org",
     "@type": "Restaurant",
@@ -34,10 +38,22 @@ export default function StructuredData() {
       ? {
           openingHoursSpecification: business.hours.map((h) => ({
             "@type": "OpeningHoursSpecification",
-            dayOfWeek: h.days,
+            dayOfWeek: h.days.filter((d) => d !== "Sunday"),
             opens: h.opens,
             closes: h.closes,
           })),
+          specialOpeningHoursSpecification: [
+            ...openSundays.map((d) => ({ date: d.date, opens: d.opens, closes: d.closes })),
+            ...closed.map((date) => ({ date, opens: "00:00", closes: "00:00" })), // same time = closed
+          ]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map(({ date, opens, closes }) => ({
+              "@type": "OpeningHoursSpecification",
+              validFrom: date,
+              validThrough: date,
+              opens,
+              closes,
+            })),
         }
       : {}),
   };

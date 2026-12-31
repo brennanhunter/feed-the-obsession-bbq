@@ -28,6 +28,7 @@ type Ctx = {
   replace: (key: string, i: CartInput) => void; // edit a line in place (same spot in the list)
   remove: (key: string) => void;
   setQty: (key: string, qty: number) => void;
+  setPrices: (prices: Map<string, number>) => void; // line key -> today's price in dollars
   clear: () => void;
   count: number;
   totalCents: number;
@@ -112,12 +113,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         : prev.map((p) => (p.key === key ? { ...p, qty } : p))
     );
 
+  const setPrices: Ctx["setPrices"] = (prices) =>
+    setItems((prev) => prev.map((p) => (prices.has(p.key) ? { ...p, price: prices.get(p.key)! } : p)));
+
   const clear = () => setItems([]);
   const count = items.reduce((s, i) => s + i.qty, 0);
   const totalCents = items.reduce((s, i) => s + Math.round(i.price * 100) * i.qty, 0);
 
   return (
-    <CartCtx.Provider value={{ items, add, replace, remove, setQty, clear, count, totalCents }}>
+    <CartCtx.Provider value={{ items, add, replace, remove, setQty, setPrices, clear, count, totalCents }}>
       {children}
     </CartCtx.Provider>
   );

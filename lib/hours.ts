@@ -91,17 +91,48 @@ export function canOrderAsap(at: Date, delivery: boolean): boolean {
   return isOpenAt(at) && isOpenAt(new Date(at.getTime() + asapCutoffMinutes(delivery) * 60_000));
 }
 
+/** The next day we're open after today: "tomorrow 12 PM" or "Mon 12 PM". */
+function nextOpening(now: { year: number; month: number; day: number }): string | null {
+  const noon = etToDate(now.year, now.month, now.day, 12, 0).getTime();
+  for (let n = 1; n <= 14; n++) {
+    const p = getETDateParts(new Date(noon + n * 86_400_000));
+    const hrs = hoursOn(p.weekday, p.year, p.month, p.day);
+    if (!hrs) continue;
+    const [h, m] = hrs.opens.split(":").map(Number);
+    return `${n === 1 ? "tomorrow" : p.weekday.slice(0, 3)} ${fmt12(h, m)}`;
+  }
+  return null;
+}
+
+/** For Google: is Sunday weekly or by date, plus the coming open Sundays and closed days. */
+export function scheduleForGoogle(days = 70) {
+  const today = getETDateParts();
+  const noon = etToDate(today.year, today.month, today.day, 12, 0).getTime();
+  const openSundays: { date: string; opens: string; closes: string }[] = [];
+  const closed: string[] = [];
+  for (let n = 0; n < days; n++) {
+    const p = getETDateParts(new Date(noon + n * 86_400_000));
+    const date = ymd(p.year, p.month, p.day);
+    const hrs = hoursOn(p.weekday, p.year, p.month, p.day);
+    if (!hrs) closed.push(date);
+    else if (p.weekday === "Sunday") openSundays.push({ date, opens: hrs.opens, closes: hrs.closes });
+  }
+  return { openSundays, closed };
+}
+
 export function getOpenStatus(): { open: boolean; label: string } {
   const now = nowET();
   const today = hoursOn(now.weekday, now.year, now.month, now.day);
-  if (!today) return { open: false, label: "Closed today" };
+  const next = nextOpening(now);
+  if (!today) return { open: false, label: `Closed today${next ? ` · opens ${next}` : ""}` };
   const openM = toMins(today.opens);
   const closeM = toMins(today.closes);
   const [ch, cm] = today.closes.split(":").map(Number);
   const [oh, om] = today.opens.split(":").map(Number);
   if (now.mins >= openM && now.mins < closeM)
     return { open: true, label: `Open now · closes ${fmt12(ch, cm)}` };
-  return { open: false, label: `Closed · opens ${fmt12(oh, om)}` };
+  if (now.mins < openM) return { open: false, label: `Closed · opens ${fmt12(oh, om)}` };
+  return { open: false, label: `Closed${next ? ` · opens ${next}` : ""}` };
 }
 
 export type PickupOption = { iso: string; label: string; day: string; time: string }; // day: "Today" / "Tomorrow" / "Sun 11/22"

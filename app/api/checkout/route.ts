@@ -43,6 +43,7 @@ type Body = {
   pickupAt?: string; // ISO; when set, this is a SCHEDULED pickup (or scheduled delivery)
   instructions?: string; // free-text note for the kitchen
   tipCents?: number; // pickup: tip for the crew (Square tip). Delivery: tip for the driver (passed to Uber).
+  expectedCents?: number; // food + tax the customer saw; we never charge more than that
   fulfillment?: "PICKUP" | "DELIVERY";
   delivery?: Partial<DeliveryAddress> & { expectedFeeCents?: number };
 };
@@ -287,6 +288,15 @@ export async function POST(req: Request) {
     const taxCents = Number(order?.totalTaxMoney?.amount ?? 0); // Florida sales tax, applied by Square
     const serviceChargeCents = Number(order?.totalServiceChargeMoney?.amount ?? 0);
     const foodCents = orderTotal - taxCents - serviceChargeCents; // food only
+    // Nothing is charged yet. If the food now costs more than the page showed (a
+    // price just changed), stop and let them see the new total. A few cents of
+    // slack covers tax rounding on the page's estimate.
+    const expectedCents = Number(body.expectedCents ?? NaN);
+    if (Number.isFinite(expectedCents) && foodCents + taxCents > expectedCents + 5) {
+      return new Response("A price on the menu just changed. Please check your new total and tap Pay again. You weren't charged.", {
+        status: 409,
+      });
+    }
     const squareTip = isDelivery ? 0 : tipCents;
     const chargedCents = orderTotal + squareTip;
 
